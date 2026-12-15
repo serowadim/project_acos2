@@ -1,4 +1,3 @@
-// Файл 4 alena
 #pragma once
 
 #include <fcntl.h>
@@ -12,7 +11,7 @@
 class Channel {
 public:
     explicit Channel(const char* path) {
-        fd_ = open(path, O_RDWR | O_CREAT, 0666);  // файловый дескриптор
+        fd_ = open(path, O_RDWR | O_CREAT, 0666);
         if (fd_ < 0) {
             perror("open");
             throw std::runtime_error("cannot open channel file");
@@ -22,16 +21,15 @@ public:
     Channel(const Channel&) = delete;
     Channel& operator=(const Channel&) = delete;
 
-    // Эксклюзивная блокировка: пока держим, второй процесс ждёт
     void lock() { flock(fd_, LOCK_EX); }
     void unlock() { flock(fd_, LOCK_UN); }
 
-    // Читать и писать можно только под блокировкой
     std::string read() {
-        char buf[64] = {0};
+        char buf[256] = {0};
         ssize_t n = pread(fd_, buf, sizeof(buf) - 1, 0);
         return n > 0 ? std::string(buf, n) : std::string();
     }
+
     void write(const std::string& msg) {
         if (ftruncate(fd_, 0) != 0) perror("ftruncate");
         if (pwrite(fd_, msg.c_str(), msg.size(), 0) < 0) perror("pwrite");

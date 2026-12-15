@@ -1,38 +1,41 @@
-"""Файл 5 gor
-"""
+#!/usr/bin/env python3
 import sys
 import time
 
-from channel import DEFAULT_FILE, EMPTY, EXIT, PING, PONG, POLL_S, Channel
+from channel import DEFAULT_FILE, EMPTY, EXIT, POLL_S, REQ, RES, Channel
 
 
 def main() -> None:
     path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_FILE
-    rounds = int(sys.argv[2]) if len(sys.argv) > 2 else 5
-
     ch = Channel(path)
-    state, done = "SEND_PING", 0
-    print(f"[client] started, file={path}")
+    state, text = "WAIT_INPUT", ""
+    print(f"[client] started, file={path}. Команды: ping, exit")
 
     while state != "DONE":
+        if state == "WAIT_INPUT":
+            try:
+                text = input("> ").strip()[:100]
+            except EOFError:
+                text = EXIT
+            if text:
+                state = "SEND_REQUEST"
+            continue
+
         ch.lock()
         try:
             msg = ch.read()
-            if state == "SEND_PING":
-                if msg == EMPTY:  # писать только в свободный канал
-                    ch.write(PING)
-                    print("[client] sent PING")
-                    state = "WAIT_PONG"
-            elif state == "WAIT_PONG":
-                if msg == PONG:
-                    print("[client] got PONG")
-                    ch.write(EMPTY)  # освободить канал
-                    done += 1
-                    state = "SEND_EXIT" if done >= rounds else "SEND_PING"
-            elif state == "SEND_EXIT":
+            if state == "SEND_REQUEST":
                 if msg == EMPTY:
-                    ch.write(EXIT)
-                    state = "DONE"
+                    ch.write(REQ + text)
+                    if text.upper() == EXIT:
+                        state = "DONE"
+                    else:
+                        state = "WAIT_RESPONSE"
+            elif state == "WAIT_RESPONSE":
+                if msg.startswith(RES):
+                    print("[client] answer:", msg[len(RES):])
+                    ch.write(EMPTY)
+                    state = "WAIT_INPUT"
         finally:
             ch.unlock()
         time.sleep(POLL_S)

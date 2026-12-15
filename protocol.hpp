@@ -1,23 +1,23 @@
-// Файл 1 glebon
+
 #pragma once
 
 #include <string>
 
 namespace proto {
 
-// Общий файл-канал (по умолчанию)
 inline const char* DEFAULT_FILE = "channel.txt";
 
-// Содержимое файла = текущее сообщение
-inline const std::string EMPTY = "";     // канал свободен
-inline const std::string PING = "PING";  // запрос клиента
-inline const std::string PONG = "PONG";  // ответ сервера
-inline const std::string EXIT = "EXIT";  // клиент просит завершить сервер
+inline const std::string EMPTY = "";   
+inline const std::string REQ = "REQ "; 
+inline const std::string RES = "RES "; 
 
-// Пауза между опросами файла, мкс
+inline const std::string PING = "PING";
+inline const std::string EXIT = "EXIT";
+inline const std::string PONG = "PONG";
+inline const std::string ERR = "ERROR";
+
 constexpr int POLL_US = 100 * 1000;
 
-// Состояния сервера (диаграмма)
-enum class State { WAIT_PING, SEND_PONG, STOP };
+enum class State { WAIT_REQUEST, SEND_PONG, SEND_ERROR, STOP };
 
-} // namespace proto
+}  // namespace proto
